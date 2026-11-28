@@ -36,7 +36,7 @@ Versions come from [`generators.json`](generators.json); content type and output
 
 ## CI
 
-`.github/workflows/ci.yml` checks that every `build.sh` is identical to the canonical one and runs a smoke test (`-nf 10`) for each changed generator on amd64 and arm64 runners.
+`.github/workflows/ci.yml` checks that every `build.sh` is identical to the canonical one and runs a smoke test (`-nf 10`) for each changed generator on amd64 and arm64 runners. `.github/workflows/metadata.yml` checks `generators.json` and that the versions written in READMEs and `generator.json` notes match the pinned ones. A measured version changes only together with its index entry and docs: see [`docs/specs/008-measured-version-policy`](docs/specs/008-measured-version-policy/spec.md).
 
 ## Metadata
 
