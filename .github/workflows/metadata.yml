@@ -18,6 +18,8 @@ jobs:
           python-version: "3.12"
       - name: generators.json is current and every generator.json is valid
         run: python3 tools/build_index.py --check
+      - name: README and generator.json versions match the pinned ones
+        run: python3 tools/check_doc_versions.py
       - name: Install test dependencies
         run: python3 -m pip install -r tools/requirements-dev.txt
       - name: Metadata tests

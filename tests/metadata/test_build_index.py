@@ -390,6 +390,7 @@ def test_check_detects_stale_index(repo, capsys):
     assert run(repo, "--check") == 1
     out = capsys.readouterr().out
     assert '-      "version": "0.5.0"' in out and '+      "version": "0.6.0"' in out
+    assert "008-measured-version-policy" in out
 
 
 def test_check_detects_missing_index(repo, capsys):
