@@ -47,6 +47,30 @@ def test_measured_version_with_longer_number_is_not_a_match(tmp_path):
     assert any("does not state the pinned version 1.2.3" in p for p in cdv.check_generator(gen))
 
 
+def test_sentence_period_is_not_part_of_a_prerelease_version(tmp_path):
+    deps = {"alpha": "1.2.3", "statiq": "1.0.0-beta.60"}
+    gen = npm_generator(tmp_path, readme="alpha 1.2.3 uses Statiq 1.0.0-beta.60. Done.", deps=deps)
+    assert cdv.check_generator(gen) == []
+    gen = npm_generator(tmp_path, "beta", readme="beta 1.2.3 uses Statiq 1.0.0-beta.59. Done.", deps=deps)
+    assert cdv.check_generator(gen) == ["beta/README.md: says statiq 1.0.0-beta.59, the lockfile pins 1.0.0-beta.60"]
+
+
+def test_prerelease_is_not_the_stable_pin(tmp_path):
+    # The pin is stable 1.2.3: "1.2.3-beta.1" does not state it, "1.2.3." does.
+    gen = npm_generator(tmp_path, readme="Release 1.2.3-beta.1 and 1.2.3+build5.")
+    assert cdv.check_generator(gen) == ["alpha/README.md: does not state the pinned version 1.2.3"]
+    gen = npm_generator(tmp_path, "beta", readme="beta 1.2.3. Next line.")
+    assert cdv.check_generator(gen) == []
+
+
+def test_stable_mention_is_not_the_prerelease_pin(tmp_path):
+    deps = {"alpha": "1.2.3-rc.1", "vite": "8.3.5"}
+    gen = npm_generator(tmp_path, readme="Release 1.2.3 is out.", deps=deps)
+    assert cdv.check_generator(gen) == ["alpha/README.md: does not state the pinned version 1.2.3-rc.1"]
+    gen = npm_generator(tmp_path, "beta", readme="beta 1.2.3-rc.1 on Vite 8.3.5-rc.1.", deps=deps)
+    assert cdv.check_generator(gen) == ["beta/README.md: says vite 8.3.5-rc.1, the lockfile pins 8.3.5"]
+
+
 def test_stale_dependency_version_in_readme(tmp_path):
     gen = npm_generator(tmp_path, readme="alpha 1.2.3 (Vite 8.3.2) on Node 24.21.0.")
     assert cdv.check_generator(gen) == ["alpha/README.md: says vite 8.3.2, the lockfile pins 8.3.5"]
