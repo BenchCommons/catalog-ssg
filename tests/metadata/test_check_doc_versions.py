@@ -153,6 +153,14 @@ def test_missing_readme_is_reported(tmp_path):
     assert cdv.check_generator(gen) == ["alpha: README.md is missing"]
 
 
+@pytest.mark.parametrize("name", ["generator.json", "package.json", "package-lock.json"])
+def test_invalid_json_is_reported_not_raised(tmp_path, name):
+    gen = npm_generator(tmp_path, readme="alpha 1.2.3.")
+    (gen / name).write_text("{bad")
+    problems = cdv.check_generator(gen)
+    assert len(problems) == 1 and problems[0].startswith(f"alpha/{name}: invalid JSON (")
+
+
 def test_check_walks_every_generator_and_main_exit_codes(tmp_path, capsys):
     npm_generator(tmp_path, "alpha", readme="alpha 1.2.3.")
     (tmp_path / "JavaScript" / "alpha" / "benchmark_config.json").write_text("{}")

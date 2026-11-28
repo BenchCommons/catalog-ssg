@@ -93,9 +93,16 @@ def check_generator(gen_dir):
     rel = gen_dir.name
     problems = []
     readme = bi._read(gen_dir / "README.md")
-    meta = json.loads(bi._read(gen_dir / "generator.json") or "{}")
     if readme is None:
         return [f"{rel}: README.md is missing"]
+    for name in ("generator.json", "package.json", "package-lock.json"):
+        text = bi._read(gen_dir / name)
+        if text is not None:
+            try:
+                json.loads(text)
+            except json.JSONDecodeError as exc:
+                return [f"{rel}/{name}: invalid JSON ({exc})"]
+    meta = json.loads(bi._read(gen_dir / "generator.json") or "{}")
     measured = bi.extract_version(gen_dir, gen_dir.name, meta.get("versionFrom"))
     if measured and not _has_version(readme, measured):
         problems.append(f"{rel}/README.md: does not state the pinned version {measured}")

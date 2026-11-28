@@ -37,7 +37,7 @@ Then either push to the Dependabot branch (Dependabot stops rebasing a branch wi
 
 ## Tests
 
-`tests/metadata/test_check_doc_versions.py` builds generators in `tmp_path` and covers: matching docs, missing measured version, token boundaries, stale README and notes mentions, scoped packages, release history, unknown packages, `versionFrom`, Bundler and pip generators, a missing README, the exit codes of `main`, and a guard that the repository's own docs pass. `tests/metadata/test_build_index.py` asserts the hint of R-6.
+`tests/metadata/test_check_doc_versions.py` builds generators in `tmp_path` and covers: matching docs, missing measured version, token boundaries, stale README and notes mentions, scoped packages, release history, unknown packages, `versionFrom`, Bundler and pip generators, a missing README, invalid JSON reported as a problem instead of a traceback, the exit codes of `main`, and a guard that the repository's own docs pass. `tests/metadata/test_build_index.py` asserts the hint of R-6.
 
 ## Risks
 
