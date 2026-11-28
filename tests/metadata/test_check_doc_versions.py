@@ -71,6 +71,27 @@ def test_stable_mention_is_not_the_prerelease_pin(tmp_path):
     assert cdv.check_generator(gen) == ["beta/README.md: says vite 8.3.5-rc.1, the lockfile pins 8.3.5"]
 
 
+def test_prerelease_identifiers_may_contain_hyphens(tmp_path):
+    # SemVer allows [0-9A-Za-z-] in each dot-separated identifier: "1.0.0-rc.1-2" is one version.
+    deps = {"alpha": "1.2.3", "statiq": "1.0.0-rc.1-2"}
+    gen = npm_generator(tmp_path, readme="alpha 1.2.3 uses Statiq 1.0.0-rc.1-2. Done.", deps=deps)
+    assert cdv.check_generator(gen) == []
+    gen = npm_generator(tmp_path, "beta", readme="beta 1.2.3 uses Statiq 1.0.0-rc.1-3.", deps=deps)
+    assert cdv.check_generator(gen) == ["beta/README.md: says statiq 1.0.0-rc.1-3, the lockfile pins 1.0.0-rc.1-2"]
+    # A pin of 1.0.0-rc.1 is not stated by its longer sibling 1.0.0-rc.1-2, nor the other way round.
+    pin = {"gamma": "1.0.0-rc.1", "vite": "8.3.5"}
+    gen = npm_generator(tmp_path, "gamma", readme="Release 1.0.0-rc.1-2 is out.", deps=pin)
+    assert cdv.check_generator(gen) == ["gamma/README.md: does not state the pinned version 1.0.0-rc.1"]
+
+
+def test_underscore_is_not_part_of_a_semver_pin(tmp_path):
+    gen = npm_generator(tmp_path, readme="Release 1.2.3_x and v1.2.3_ are not SemVer.")
+    assert cdv.check_generator(gen) == ["alpha/README.md: does not state the pinned version 1.2.3"]
+    gen = npm_generator(tmp_path, "beta", readme="beta 1.2.3 (Vite 8.3.2_x) and my_1.2.3.")
+    # An underscore suffix makes "8.3.2_x" no version at all, so it is not compared with the Vite pin.
+    assert cdv.check_generator(gen) == []
+
+
 def test_stale_dependency_version_in_readme(tmp_path):
     gen = npm_generator(tmp_path, readme="alpha 1.2.3 (Vite 8.3.2) on Node 24.21.0.")
     assert cdv.check_generator(gen) == ["alpha/README.md: says vite 8.3.2, the lockfile pins 8.3.5"]

@@ -29,8 +29,10 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_index as bi  # noqa: E402
 
 # Three numeric parts at least: "Bridgetown 2.2" names a release line, not a pin.
-# A prerelease or build suffix is dot-separated words, so a sentence period after it is not part of it.
-VERSION = r"v?(\d+\.\d+\.\d+(?:[-+][0-9A-Za-z]+(?:\.[0-9A-Za-z]+)*)?)"
+# SemVer: x.y.z, then an optional -prerelease and an optional +build. Each is dot-separated identifiers of
+# [0-9A-Za-z-], so "1.0.0-rc.1-2" is one version, while a sentence period after it is not part of it.
+_IDENTS = r"[0-9A-Za-z-]+(?:\.[0-9A-Za-z-]+)*"
+VERSION = rf"v?(\d+\.\d+\.\d+(?:-{_IDENTS})?(?:\+{_IDENTS})?)"
 
 
 def _norm(name):
@@ -80,9 +82,9 @@ def _mentions(text, deps):
 
 
 def _has_version(text, version):
-    # The pin must not be the start of a longer version: "1.2.3" is not stated by "1.2.30", "1.2.3.4"
-    # or the prerelease "1.2.3-beta.1" (a prerelease is a different version from the stable one).
-    return re.search(rf"(?<![0-9A-Za-z.])v?{re.escape(version)}(?![0-9A-Za-z+]|-[0-9A-Za-z]|\.\d)", text) is not None
+    # The pin must be the whole version: "1.2.3" is not stated by "1.2.30", "1.2.3.4", "1.2.3_x", the
+    # prerelease "1.2.3-beta.1" or "1.2.3+build5", and "1.0.0-rc.1" is not stated by "1.0.0-rc.1-2".
+    return re.search(rf"(?<![0-9A-Za-z_.])v?{re.escape(version)}(?![0-9A-Za-z_+]|-[0-9A-Za-z]|\.\d)", text) is not None
 
 
 def check_generator(gen_dir):
