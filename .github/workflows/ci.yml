@@ -23,7 +23,7 @@ permissions:
 # It must implement `./ssgberk --catalog-dir` (tools-benchmark#61, issue #285). Change it here only;
 # pinning the other actions is tracked in #245.
 env:
-  TOOLS_BENCHMARK_REF: 9e561edff2009dcd904a051c5e94a29ef41fa304
+  TOOLS_BENCHMARK_REF: 185d8212b5a8c508770859e5940d1fa88f164604
 
 jobs:
   checks:
@@ -120,3 +120,9 @@ jobs:
           echo "checkout under test: $expected"
           jq -r '.catalog | "benchmarked: \(.name) \(.commit) (lock \(.lock), locked \(.lockedCommit), dirty \(.dirty))"' "$R/results.json"
           jq -e --arg c "$expected" '.catalog.name == "ssg" and .catalog.commit == $c and .catalog.dirty == false' "$R/results.json"
+          # The runner writes results beside frameworks/ (never into it) and mounts the catalog read-only;
+          # check that the run left the checkout clean, so `dirty == false` also holds after the smoke.
+          case "$(realpath "$R")/" in "$(realpath frameworks)"/*) echo "results were written inside the catalog checkout"; exit 1 ;; esac
+          if [ -n "$(git -C frameworks status --porcelain)" ]; then
+            echo "the run changed the catalog checkout:"; git -C frameworks status --short; exit 1
+          fi

@@ -83,6 +83,14 @@ class TestSelectedCatalog(unittest.TestCase):
         self.assertIn(".catalog.commit == $c", smoke)
         self.assertIn(".catalog.dirty == false", smoke)
 
+
+    def test_smoke_proves_the_run_left_the_checkout_clean_and_results_outside_it(self):
+        smoke = smoke_job()
+        self.assertIn('git -C frameworks status --porcelain', smoke)
+        self.assertIn('"$(realpath frameworks)"/*', smoke)
+        # the status check comes after the benchmark ran, not before it
+        self.assertLess(smoke.index("./ssgberk"), smoke.index("git -C frameworks status --porcelain"))
+
     def test_the_catalog_checkout_stays_at_frameworks(self):
         self.assertRegex(smoke_job(), r"path: frameworks")
 
