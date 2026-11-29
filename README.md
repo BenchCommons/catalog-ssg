@@ -38,6 +38,8 @@ Versions come from [`generators.json`](generators.json); content type and output
 
 `.github/workflows/ci.yml` checks that every `build.sh` is identical to the canonical one and runs a smoke test (`-nf 10`) for each changed generator on amd64 and arm64 runners.
 
+The smoke test runs `./ssgberk --catalog ssg --catalog-dir frameworks`, so the benchmarked catalog is the checkout under test and not the catalog that the launcher would fetch from the lock of tools-benchmark. After the run the job fails unless `results.json` records that checkout's commit (`catalog.commit`) with a clean tree. The tools-benchmark revision is the commit pinned once in `TOOLS_BENCHMARK_REF` at the top of `ci.yml`; it must implement `--catalog-dir` ([tools-benchmark#61](https://github.com/BenchCommons/tools-benchmark/pull/61)). Update the pin there when that work is merged ([#285](https://github.com/BenchCommons/catalog-ssg/issues/285), [#245](https://github.com/BenchCommons/catalog-ssg/issues/245)).
+
 ## Metadata
 
 [`generators.json`](generators.json) is a machine-readable index of every generator, including name, homepage, license, pinned version, benchmark settings and raw file URLs. It also lists the generators proposed in issues.

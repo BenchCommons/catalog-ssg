@@ -19,6 +19,12 @@ on:
 permissions:
   contents: read
 
+# The tools-benchmark revision every job runs: an immutable commit, never a branch or a tag.
+# It must implement `./ssgberk --catalog-dir` (tools-benchmark#61, issue #285). Change it here only;
+# pinning the other actions is tracked in #245.
+env:
+  TOOLS_BENCHMARK_REF: 19d46858eb3f8e0c3d0249a8273e58776eb8685a
+
 jobs:
   checks:
     runs-on: ubuntu-24.04
@@ -30,6 +36,7 @@ jobs:
       - run: tests/reference/test_check_reference_assets.sh
       - run: python3 -m unittest discover -s tests/reference -p "test_*.py"
       - run: tests/build_sh/test_build_sh.sh
+      - run: python3 -m unittest discover -s tests/ci -p "test_*.py"
 
   changed:
     runs-on: ubuntu-24.04
@@ -42,7 +49,8 @@ jobs:
           path: frameworks
       - uses: actions/checkout@v4
         with:
-          repository: ssgberk/benchmark-tool
+          repository: BenchCommons/tools-benchmark
+          ref: ${{ env.TOOLS_BENCHMARK_REF }}
           path: bt
       - id: diff
         env:
@@ -88,12 +96,21 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          repository: ssgberk/benchmark-tool
+          repository: BenchCommons/tools-benchmark
+          ref: ${{ env.TOOLS_BENCHMARK_REF }}
       - uses: actions/checkout@v4
         with:
           path: frameworks
-      - run: ./ssgberk --test "$TEST_NAME" -nf 10 -cs "$CONTENT_SIZE" -mr 1
+      # Select the checkout under test; without --catalog-dir the launcher would run its locked catalog.
+      - run: ./ssgberk --catalog ssg --catalog-dir frameworks --test "$TEST_NAME" -nf 10 -cs "$CONTENT_SIZE" -mr 1
       - run: |
           R=$(ls -td results/*/ | head -1)
           jq -e --arg t "$TEST_NAME" '.succeeded.datarate | index($t)' "$R/results.json"
           jq -e --arg t "$TEST_NAME" '.rawData.datarate[$t][0].mean > 0' "$R/results.json"
+      - name: The benchmarked catalog is the checkout under test
+        run: |
+          R=$(ls -td results/*/ | head -1)
+          expected=$(git -C frameworks rev-parse HEAD)
+          echo "checkout under test: $expected"
+          jq -r '.catalog | "benchmarked: \(.name) \(.commit) (lock \(.lock), locked \(.lockedCommit), dirty \(.dirty))"' "$R/results.json"
+          jq -e --arg c "$expected" '.catalog.name == "ssg" and .catalog.commit == $c and .catalog.dirty == false' "$R/results.json"
