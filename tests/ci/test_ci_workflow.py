@@ -70,6 +70,15 @@ class TestCheckouts(unittest.TestCase):
         self.assertEqual(sum("path: frameworks" in b for b in blocks), 2)
 
 
+class TestContributorDocs(unittest.TestCase):
+    def test_readme_example_benchmarks_the_checked_out_catalog(self):
+        readme = (Path(__file__).resolve().parents[2] / "README.md").read_text(encoding="utf-8")
+        runs = [l for l in readme.splitlines() if "./ssgberk" in l and "<name>" in l]
+        self.assertTrue(runs, "the contributor steps show how to run ./ssgberk")
+        for line in runs:
+            self.assertIn("--catalog-dir frameworks", line)
+
+
 class TestSelectedCatalog(unittest.TestCase):
     def test_every_runner_invocation_selects_the_checkout(self):
         lines = [l.strip() for l in CI.splitlines() if "./ssgberk" in l and l.strip().startswith("- run:")]
