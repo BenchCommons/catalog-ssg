@@ -42,6 +42,34 @@ class TestToolsBenchmarkPin(unittest.TestCase):
         self.assertNotIn("ssgberk/benchmark-tool", CI)
 
 
+class TestCheckouts(unittest.TestCase):
+    """Credentials are not persisted into any checkout (tools-benchmark#61 review).
+
+    The runner reports `dirty: null`, not `false`, for a catalog checkout whose git config holds more
+    than plain keys, and `actions/checkout` writes an auth header there unless told not to.
+    """
+
+    @staticmethod
+    def checkout_blocks():
+        blocks = re.split(r"(?m)^(?=\s*- )", CI)
+        return [b for b in blocks if re.match(r"\s*- uses: actions/checkout@", b)]
+
+    def test_every_checkout_drops_credentials(self):
+        blocks = self.checkout_blocks()
+        self.assertEqual(len(blocks), 5, "checks, changed (frameworks and bt) and smoke (bt and frameworks)")
+        for block in blocks:
+            self.assertRegex(block, r"(?m)^\s+persist-credentials:\s*false\s*$", block)
+
+    def test_both_frameworks_checkouts_and_both_tools_benchmark_checkouts_are_covered(self):
+        blocks = self.checkout_blocks()
+        for marker in ("path: frameworks", "path: bt", "repository: BenchCommons/tools-benchmark"):
+            hits = [b for b in blocks if marker in b]
+            self.assertTrue(hits, marker)
+            for b in hits:
+                self.assertIn("persist-credentials: false", b)
+        self.assertEqual(sum("path: frameworks" in b for b in blocks), 2)
+
+
 class TestSelectedCatalog(unittest.TestCase):
     def test_every_runner_invocation_selects_the_checkout(self):
         lines = [l.strip() for l in CI.splitlines() if "./ssgberk" in l and l.strip().startswith("- run:")]

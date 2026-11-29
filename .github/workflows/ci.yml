@@ -23,13 +23,15 @@ permissions:
 # It must implement `./ssgberk --catalog-dir` (tools-benchmark#61, issue #285). Change it here only;
 # pinning the other actions is tracked in #245.
 env:
-  TOOLS_BENCHMARK_REF: 19d46858eb3f8e0c3d0249a8273e58776eb8685a
+  TOOLS_BENCHMARK_REF: 9e561edff2009dcd904a051c5e94a29ef41fa304
 
 jobs:
   checks:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
       - run: tools/check-build-sh.sh
       - run: tools/check-reference-assets.sh
       - run: tools/check-node-heap.sh
@@ -47,11 +49,13 @@ jobs:
         with:
           fetch-depth: 0
           path: frameworks
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           repository: BenchCommons/tools-benchmark
           ref: ${{ env.TOOLS_BENCHMARK_REF }}
           path: bt
+          persist-credentials: false
       - id: diff
         env:
           EVENT_NAME: ${{ github.event_name }}
@@ -98,9 +102,11 @@ jobs:
         with:
           repository: BenchCommons/tools-benchmark
           ref: ${{ env.TOOLS_BENCHMARK_REF }}
+          persist-credentials: false
       - uses: actions/checkout@v4
         with:
           path: frameworks
+          persist-credentials: false
       # Select the checkout under test; without --catalog-dir the launcher would run its locked catalog.
       - run: ./ssgberk --catalog ssg --catalog-dir frameworks --test "$TEST_NAME" -nf 10 -cs "$CONTENT_SIZE" -mr 1
       - run: |
