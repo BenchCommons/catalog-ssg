@@ -468,6 +468,9 @@ def main(argv=None):
                 current_norm.splitlines(True), fresh_norm.splitlines(True),
                 f"{INDEX_FILE} (committed)", f"{INDEX_FILE} (expected)"))
             print(f"\n{INDEX_FILE} is stale; run: python3 tools/build_index.py")
+            print("If a pinned generator version changed (for example in a Dependabot PR), commit the "
+                  "regenerated index with the README and generator.json updates: "
+                  "docs/specs/008-measured-version-policy/spec.md")
             return 1
         print(f"ok: {INDEX_FILE} is up to date ({len(index['generators'])} generators, "
               f"{len(index['proposed'])} proposed).")
