@@ -32,11 +32,13 @@ Versions come from [`generators.json`](generators.json); content type and output
 2. Write `<name>.dockerfile` following the skeleton in `docs/specs/001-canonical-build-runner/plan.md` (`ubuntu:24.04`, architecture via `dpkg --print-architecture`, pinned generator version).
 3. Add a minimal site in `src/` and a `benchmark_config.json`; set `output_folder` and `output_glob` so the glob matches exactly one file per post.
 4. Add `generator.json` and run `python3 tools/build_index.py`.
-5. Run `./ssgberk --test <name> -nf 10` from [tools-benchmark](https://github.com/ssgberk/benchmark-tool) with this repo checked out as `frameworks/`.
+5. Run `./ssgberk --catalog ssg --catalog-dir frameworks --test <name> -nf 10` from [tools-benchmark](https://github.com/BenchCommons/tools-benchmark) (the revision pinned in `ci.yml`) with this repo checked out as `frameworks/`. Without `--catalog-dir`, the launcher benchmarks its locked catalog, not your checkout.
 
 ## CI
 
 `.github/workflows/ci.yml` checks that every `build.sh` is identical to the canonical one and runs a smoke test (`-nf 10`) for each changed generator on amd64 and arm64 runners.
+
+The smoke test runs `./ssgberk --catalog ssg --catalog-dir frameworks`, so the benchmarked catalog is the checkout under test and not the catalog that the launcher would fetch from the lock of tools-benchmark. After the run the job fails unless `results.json` records that checkout's commit (`catalog.commit`) with a clean tree. The tools-benchmark revision is the commit pinned once in `TOOLS_BENCHMARK_REF` at the top of `ci.yml`; it must implement `--catalog-dir` ([tools-benchmark#61](https://github.com/BenchCommons/tools-benchmark/pull/61)). No checkout keeps credentials (`persist-credentials: false`); otherwise the runner cannot report the catalog tree as clean. The pin is the head of that still-unmerged PR: move it to the merge commit of tools-benchmark#61 after it is integrated (the runner has no option for the results directory: it writes beside `frameworks/`, and the smoke job checks that the run left the checkout clean) ([#285](https://github.com/BenchCommons/catalog-ssg/issues/285), [#245](https://github.com/BenchCommons/catalog-ssg/issues/245)).
 
 ## Metadata
 
